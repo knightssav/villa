@@ -156,6 +156,34 @@ partial path exists.
 | `--level` | Source array key, default `2`. |
 | `--workers` | Tile threads, default `8`. |
 
+## Import reviewed pixels
+
+To start a separate label pair from single-pixel decisions, supply a UTF-8 CSV
+with the exact header `x,y,ink`. Use zero-based integer columns and rows from
+the top left of the full level-0 segment. Set `ink` to `1` for ink, `0` for
+clear papyrus, or leave it empty to skip. All positions must be unique and in
+bounds. At least one point must have a decision.
+
+```bash
+uv run --extra models python -m \
+  vesuvius.ink_detection.preprocessing.points_to_labels \
+  points.csv staging/w060 --width 1536 --height 1152
+```
+
+Use a new directory named for the segment. Check the dimensions and registration
+against your source before importing. Translate crop coordinates to the full
+grid first. This command cannot check alignment or validation splits.
+
+`w060_inklabels.tif` marks only positive points. `w060_supervision_mask.tif`
+marks both ink and clear points. Each mark is 255 on a zero-filled uint8 image.
+Skipped and unlisted positions remain unsupervised. The default version 1
+uses plain names. Pass `--version 2` to add `_v2` to both stems.
+
+Keep these sparse files separate from existing labels until reviewed. After
+conversion, check both counts at level 0 on Z slice 32. Nearest-neighbor
+downsampling can remove every isolated mark at coarser levels, and training
+patch filters can reject sparse supervision.
+
 ## Convert label images
 
 After editing label TIFFs or PNGs, convert them beside their segment:
